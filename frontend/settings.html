@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ting - Settings</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="settings-container">
+    <header class="settings-header">
+      <a href="feed.html" class="back-btn">← Back</a>
+      <h1>Settings ⚙️</h1>
+    </header>
+
+    <div class="settings-content">
+      <!-- Account Information Section -->
+      <section class="settings-section">
+        <h2>Account Information</h2>
+        <div class="info-item">
+          <label>Username:</label>
+          <span id="displayUsername" class="info-display">@username</span>
+        </div>
+      </section>
+
+      <!-- Personal Information Section -->
+      <section class="settings-section">
+        <h2>Personal Information</h2>
+        <form id="personalInfoForm">
+          <div class="form-group-settings">
+            <label>Phone Number</label>
+            <input type="tel" id="phoneNumber" placeholder="Enter phone number" class="settings-input">
+            <button type="button" class="save-btn" onclick="savePhoneNumber()">Save Phone</button>
+          </div>
+
+          <div class="form-group-settings">
+            <label>Email</label>
+            <input type="email" id="email" placeholder="Enter email address" class="settings-input">
+            <button type="button" class="save-btn" onclick="saveEmail()">Save Email</button>
+          </div>
+
+          <div class="info-item">
+            <label>Saved Phone:</label>
+            <span id="savedPhone" class="info-display">Not added</span>
+          </div>
+
+          <div class="info-item">
+            <label>Saved Email:</label>
+            <span id="savedEmail" class="info-display">Not added</span>
+          </div>
+        </form>
+      </section>
+
+      <!-- Block/Unblock Users -->
+      <section class="settings-section">
+        <h2>Block Management</h2>
+        <div class="block-section">
+          <h3>Blocked Users</h3>
+          <div id="blockedUsersList" class="users-list">
+            <p class="no-data">No blocked users</p>
+          </div>
+          <input type="text" id="blockUsername" placeholder="Enter username to block" class="settings-input">
+          <button onclick="blockUser()" class="delete-btn">Block User 🚫</button>
+        </div>
+      </section>
+
+      <!-- Notification Settings -->
+      <section class="settings-section">
+        <h2>Notification Settings</h2>
+        <div class="notification-settings">
+          <label class="toggle-item">
+            <input type="checkbox" id="notificationsEnabled" checked class="toggle-checkbox">
+            <span>Enable All Notifications</span>
+          </label>
+          <p class="notification-status" id="notificationStatus">✅ Notifications are ON</p>
+        </div>
+      </section>
+
+      <!-- Account Deletion -->
+      <section class="settings-section danger-zone">
+        <h2>Danger Zone</h2>
+        <button onclick="deleteAccount()" class="delete-btn danger-btn">Delete Account Permanently ⚠️</button>
+        <p class="warning-text">⚠️ This action cannot be undone. All your data will be permanently deleted.</p>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Load settings on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      loadSettings();
+      loadUsername();
+      loadNotificationStatus();
+      loadBlockedUsers();
+    });
+
+    // Load username
+    function loadUsername() {
+      const username = localStorage.getItem('ting_currentUser') || '@username';
+      document.getElementById('displayUsername').textContent = username;
+    }
+
+    // Save phone number
+    function savePhoneNumber() {
+      const phone = document.getElementById('phoneNumber').value.trim();
+      if (phone.length < 10) {
+        alert('❌ Please enter a valid phone number');
+        return;
+      }
+      localStorage.setItem('ting_phone', phone);
+      document.getElementById('savedPhone').textContent = phone;
+      document.getElementById('phoneNumber').value = '';
+      alert('✅ Phone number saved!');
+    }
+
+    // Save email
+    function saveEmail() {
+      const email = document.getElementById('email').value.trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        alert('❌ Please enter a valid email');
+        return;
+      }
+      localStorage.setItem('ting_email', email);
+      document.getElementById('savedEmail').textContent = email;
+      document.getElementById('email').value = '';
+      alert('✅ Email saved!');
+    }
+
+    // Load saved info
+    function loadSettings() {
+      const phone = localStorage.getItem('ting_phone');
+      const email = localStorage.getItem('ting_email');
+      
+      if (phone) document.getElementById('savedPhone').textContent = phone;
+      if (email) document.getElementById('savedEmail').textContent = email;
+    }
+
+    // Block user
+    function blockUser() {
+      const username = document.getElementById('blockUsername').value.trim();
+      if (!username) {
+        alert('❌ Please enter a username');
+        return;
+      }
+      
+      let blockedUsers = JSON.parse(localStorage.getItem('ting_blockedUsers') || '[]');
+      if (!blockedUsers.includes(username)) {
+        blockedUsers.push(username);
+        localStorage.setItem('ting_blockedUsers', JSON.stringify(blockedUsers));
+        document.getElementById('blockUsername').value = '';
+        alert(`✅ ${username} has been blocked!`);
+        loadBlockedUsers();
+      } else {
+        alert('❌ User is already blocked');
+      }
+    }
+
+    // Load blocked users
+    function loadBlockedUsers() {
+      const blockedUsers = JSON.parse(localStorage.getItem('ting_blockedUsers') || '[]');
+      const list = document.getElementById('blockedUsersList');
+      
+      if (blockedUsers.length === 0) {
+        list.innerHTML = '<p class="no-data">No blocked users</p>';
+        return;
+      }
+      
+      list.innerHTML = blockedUsers.map(user => `
+        <div class="blocked-user-item">
+          <span>${user}</span>
+          <button onclick="unblockUser('${user}')" class="unblock-btn">Unblock</button>
+        </div>
+      `).join('');
+    }
+
+    // Unblock user
+    function unblockUser(username) {
+      let blockedUsers = JSON.parse(localStorage.getItem('ting_blockedUsers') || '[]');
+      blockedUsers = blockedUsers.filter(u => u !== username);
+        localStorage.setItem('ting_blockedUsers', JSON.stringify(blockedUsers));
+      alert(`✅ ${username} has been unblocked!`);
+      loadBlockedUsers();
+    }
+
+    // Notification toggle
+    document.getElementById('notificationsEnabled').addEventListener('change', function() {
+      const status = this.checked ? 'ON' : 'OFF';
+      localStorage.setItem('ting_notifications', status);
+      loadNotificationStatus();
+    });
+
+    // Load notification status
+    function loadNotificationStatus() {
+      const enabled = document.getElementById('notificationsEnabled').checked;
+      const status = document.getElementById('notificationStatus');
+      status.textContent = enabled ? '✅ Notifications are ON' : '❌ Notifications are OFF';
+      status.style.color = enabled ? '#4CAF50' : '#ff6b6b';
+    }
+
+    // Delete account
+    function deleteAccount() {
+      const confirm1 = confirm('⚠️ This will DELETE your account permanently. Are you sure?');
+      if (!confirm1) return;
+      
+      const confirm2 = confirm('🔥 Last warning! This cannot be undone. Continue?');
+      if (!confirm2) return;
+      
+      // Delete all user data
+      localStorage.removeItem('ting_user');
+      localStorage.removeItem('ting_loggedIn');
+      localStorage.removeItem('ting_currentUser');
+      localStorage.removeItem('ting_phone');
+      localStorage.removeItem('ting_email');
+      localStorage.removeItem('ting_blockedUsers');
+      
+      alert('💔 Your account has been permanently deleted. Redirecting to home...');
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>

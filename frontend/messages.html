@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ting - Messages</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="messages-app">
+    <!-- Header -->
+    <header class="messages-header">
+      <a href="feed.html" class="back-btn">← Back</a>
+      <h1>💬 Messages</h1>
+      <div class="theme-selector">
+        <label>Theme:</label>
+        <select id="themeSelect" class="theme-select">
+          <option value="default">Default (Black)</option>
+          <option value="blue">Blue Theme</option>
+          <option value="pink">Pink Theme</option>
+          <option value="orange">Orange Theme</option>
+          <option value="brown">Brown Theme</option>
+          <option value="peacock">Peacock Blue</option>
+          <option value="sandal">Sandal</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="messages-container">
+      <!-- Conversation List -->
+      <aside class="conversation-list">
+        <h3>Friend Requests</h3>
+        <div id="friendRequests" class="friend-requests"></div>
+        <h3 style="margin-top:12px">Conversations</h3>
+        <div id="conversationsList" class="conversations">
+          <div class="conversation-item active" onclick="selectConversation('Yamini', this)">
+            <span class="user-avatar">👩</span>
+            <div class="conversation-info">
+              <p class="user-name">Yamini</p>
+              <p class="last-message">Hi! How are you?</p>
+            </div>
+            <span class="unread-badge">1</span>
+          </div>
+          <div class="conversation-item" onclick="selectConversation('Yuva', this)">
+            <span class="user-avatar">👨</span>
+            <div class="conversation-info">
+              <p class="user-name">Yuva</p>
+              <p class="last-message">See you later!</p>
+            </div>
+          </div>
+          <div class="conversation-item" onclick="selectConversation('Rithika', this)">
+            <span class="user-avatar">👧</span>
+            <div class="conversation-info">
+              <p class="user-name">Rithika</p>
+              <p class="last-message">Great photos! 📸</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Chat Area -->
+      <main class="chat-area" id="chatArea">
+        <div class="chat-header">
+          <div id="chatUserInfo">
+            <span id="chatUsername">Yamini</span>
+            <span id="userStatus" class="user-status">online</span>
+          </div>
+        </div>
+
+        <!-- Messages Container -->
+        <div id="messagesContainer" class="messages">
+          <div class="message received">
+            <div class="message-bubble">
+              <p>Hi! How are you? 😊</p>
+              <span class="message-time">2:30 PM</span>
+            </div>
+          </div>
+          <div class="message sent">
+            <div class="message-bubble">
+              <p>I'm good! How about you?</p>
+              <span class="message-time">2:31 PM <span class="seen-indicator">✓✓</span></span>
+            </div>
+          </div>
+          <div class="message received">
+            <div class="message-bubble">
+              <p>Doing great! Want to grab coffee?</p>
+              <span class="message-time">2:32 PM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Typing Indicator -->
+        <div id="typingIndicator" class="typing-indicator" style="display: none;">
+          <span>is typing</span>
+          <div class="typing-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+
+        <!-- Message Input -->
+        <div class="message-input-area">
+          <input 
+            type="text" 
+            id="messageInput" 
+            placeholder="Type a message..." 
+            class="message-input"
+            onkeyup="handleTyping(event)"
+            onkeypress="handleEnter(event)"
+          >
+          <button class="send-btn" onclick="sendMessage()">Send ✈️</button>
+        </div>
+      </main>
+
+      <!-- No conversation selected -->
+      <div id="noConversation" class="no-conversation">
+        <p>📱 Select a conversation to start messaging</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentTheme = 'default';
+    let isTyping = false;
+    let typingTimeout;
+    let currentUser = localStorage.getItem('ting_currentUser') || 'You';
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+      loadTheme();
+      loadFriendRequests();
+      // Clear badge when opening messages page
+      const badge = document.getElementById('messagesBadge');
+      if (badge) badge.style.display = 'none';
+      loadMessages('Yamini');
+    });
+
+    // Load incoming friend requests for current user
+    function loadFriendRequests() {
+      const key = `incomingRequests_${currentUser}`;
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      const container = document.getElementById('friendRequests');
+      if (!container) return;
+      if (list.length === 0) {
+        container.innerHTML = '<p style="color:#666; font-size:13px">No friend requests</p>';
+        return;
+      }
+      container.innerHTML = list.map(r => `
+        <div class="request-item">
+          <span class="user-avatar">👤</span>
+          <div class="request-info">
+            <strong>${r.from}</strong>
+            <div class="req-actions">
+              <button onclick="acceptFriendRequest('${r.from}')">Accept</button>
+              <button onclick="rejectFriendRequest('${r.from}')">Reject</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function acceptFriendRequest(fromUser) {
+      // Add to friends list (global demo list)
+      const friends = JSON.parse(localStorage.getItem('friends') || '[]');
+      if (!friends.includes(fromUser)) {
+        friends.push(fromUser);
+        localStorage.setItem('friends', JSON.stringify(friends));
+      }
+      // Remove the incoming request
+      const key = `incomingRequests_${currentUser}`;
+      const list = JSON.parse(localStorage.getItem(key) || '[]').filter(r => r.from !== fromUser);
+      localStorage.setItem(key, JSON.stringify(list));
+      loadFriendRequests();
+      if (typeof loadChatList === 'function') loadChatList();
+      alert(`You are now friends with ${fromUser}`);
+    }
+
+    function rejectFriendRequest(fromUser) {
+      const key = `incomingRequests_${currentUser}`;
+      const list = JSON.parse(localStorage.getItem(key) || '[]').filter(r => r.from !== fromUser);
+      localStorage.setItem(key, JSON.stringify(list));
+      loadFriendRequests();
+    }
+
+    // Load theme preference
+    function loadTheme() {
+      currentTheme = localStorage.getItem('messageTheme') || 'default';
+      document.getElementById('themeSelect').value = currentTheme;
+      applyTheme();
+    }
+
+    // Apply theme colors
+    function applyTheme() {
+      const messagesContainer = document.getElementById('messagesContainer');
+      messagesContainer.className = `messages theme-${currentTheme}`;
+    }
+
+    // Theme change event
+    document.getElementById('themeSelect').addEventListener('change', function(e) {
+      currentTheme = e.target.value;
+      localStorage.setItem('messageTheme', currentTheme);
+      applyTheme();
+    });
+
+    // Select conversation
+    function selectConversation(username, element) {
+      document.querySelectorAll('.conversation-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      element.classList.add('active');
+      loadMessages(username);
+    }
+
+    // Load messages for a user
+    function loadMessages(username) {
+      // Set online status (randomly online/offline)
+      const isOnline = Math.random() > 0.3; // 70% chance online
+      const statusText = isOnline ? 'online' : 'offline';
+      const statusClass = isOnline ? 'online' : 'offline';
+      
+      document.getElementById('chatUserInfo').innerHTML = `
+        <span id="chatUsername">${username}</span>
+        <span id="userStatus" class="user-status ${statusClass}">${statusText}</span>
+      `;
+
+      // Simulated messages with stored conversations
+      const messagesList = {
+        'Yamini': [
+          { type: 'received', text: 'Hi! How are you? 😊', time: '2:30 PM' },
+          { type: 'sent', text: 'I\'m good! How about you?', time: '2:31 PM', seen: true },
+          { type: 'received', text: 'Doing great! Want to grab coffee?', time: '2:32 PM' }
+        ],
+        'Yuva': [
+          { type: 'sent', text: 'Hey! How\'s your day?', time: '1:15 PM', seen: true },
+          { type: 'received', text: 'All good! Just finished work.', time: '1:20 PM' },
+          { type: 'received', text: 'See you later! 👋', time: '1:25 PM' }
+        ],
+        'Rithika': [
+          { type: 'received', text: 'Great photos! 📸', time: '12:45 PM' },
+          { type: 'sent', text: 'Thanks! Had a great time there 😌', time: '12:47 PM', seen: true }
+        ]
+      };
+
+      const messages = messagesList[username] || [];
+      const container = document.getElementById('messagesContainer');
+      container.innerHTML = messages.map(msg => `
+        <div class="message ${msg.type}">
+          <div class="message-bubble">
+            <p>${msg.text}</p>
+            <span class="message-time">
+              ${msg.time}
+              ${msg.seen ? '<span class="seen-indicator">✓✓</span>' : ''}
+            </span>
+          </div>
+        </div>
+      `).join('');
+
+      // Store current contact status
+      window.currentContactOnline = isOnline;
+      
+      // Scroll to bottom
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // Handle typing
+    function handleTyping(event) {
+      // Only show typing if contact is online
+      if (!window.currentContactOnline) return;
+      
+      if (!isTyping) {
+        isTyping = true;
+        document.getElementById('typingIndicator').style.display = 'flex';
+      }
+
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        isTyping = false;
+        document.getElementById('typingIndicator').style.display = 'none';
+      }, 2000);
+    }
+
+    // Handle Enter key
+    function handleEnter(event) {
+      if (event.key === 'Enter') {
+        sendMessage();
+      }
+    }
+
+    // Get smart reply based on user message
+    function getSmartReply(userMessage) {
+      const replies = {
+        'hi': ['Hi! How are you? 😊', 'Hey! What\'s up? 👋', 'Hi there! 😄'],
+        'hello': ['Hello! Nice to hear from you 😊', 'Hey! How\'s it going?', 'Hi! What\'s new?'],
+        'good': ['Glad to hear! 😊', 'That\'s great! 🎉', 'Awesome! 👍'],
+        'how are you': ['I\'m doing good, thanks for asking! 😊', 'Great! And you?', 'All good! How about you?'],
+        'love': ['Aww, that\'s so sweet! 💕', 'Thanks so much! 💖', 'Love you too! 🥰'],
+        'thank': ['Anytime! Happy to help 😊', 'You\'re welcome! 🙏', 'No problem at all! 👍'],
+        'bye': ['Bye! See you soon! 👋', 'Take care! See you later 😊', 'Goodbye! Have a great day! 🌟'],
+        'good night': ['Good night! Sleep well 😴', 'Night! Sweet dreams 🌙', 'Good night! Rest well 💤'],
+        'good morning': ['Good morning! Hope you slept well! 🌅', 'Morning! Have a great day! ☀️', 'Good morning! Ready for today? 😊'],
+        'ok': ['Sure! 👍', 'Sounds good! 😊', 'All set! 🎉'],
+        'cool': ['Right? So cool! 😎', 'I know, right! 🔥', 'Awesome, isn\'t it! 🎉']
+      };
+
+      const lowerMessage = userMessage.toLowerCase();
+      
+      for (let key in replies) {
+        if (lowerMessage.includes(key)) {
+          return replies[key][Math.floor(Math.random() * replies[key].length)];
+        }
+      }
+
+      // Default replies if no match
+      const defaultReplies = [
+        'That sounds interesting! 😊',
+        'Tell me more! 👂',
+        'I totally agree! 👍',
+        'Haha, that\'s funny! 😄',
+        'Absolutely! 🙌',
+        'Nice! 😎'
+      ];
+
+      return defaultReplies[Math.floor(Math.random() * defaultReplies.length)];
+    }
+
+    // Send message
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+
+      if (!text) return;
+
+      const container = document.getElementById('messagesContainer');
+      const msgElement = document.createElement('div');
+      msgElement.className = 'message sent';
+      msgElement.innerHTML = `
+        <div class="message-bubble">
+          <p>${text}</p>
+          <span class="message-time">now</span>
+        </div>
+      `;
+
+      container.appendChild(msgElement);
+      container.scrollTop = container.scrollHeight;
+      input.value = '';
+
+      // Check if contact is online
+      if (!window.currentContactOnline) {
+        // Show offline message
+        setTimeout(() => {
+          const offlineElement = document.createElement('div');
+          offlineElement.className = 'message received';
+          offlineElement.innerHTML = `
+            <div class="message-bubble offline-notice">
+              <p>📵 This user is currently offline</p>
+            </div>
+          `;
+          container.appendChild(offlineElement);
+          container.scrollTop = container.scrollHeight;
+        }, 500);
+        return;
+      }
+
+      // Show typing indicator and send smart reply if online
+      document.getElementById('typingIndicator').style.display = 'flex';
+
+      setTimeout(() => {
+        document.getElementById('typingIndicator').style.display = 'none';
+        
+        const reply = getSmartReply(text);
+        const replyElement = document.createElement('div');
+        replyElement.className = 'message received';
+        replyElement.innerHTML = `
+          <div class="message-bubble">
+            <p>${reply}</p>
+            <span class="message-time">1s ago</span>
+          </div>
+        `;
+        container.appendChild(replyElement);
+        container.scrollTop = container.scrollHeight;
+      }, 2500);
+    }
+  </script>
+</body>
+</html>

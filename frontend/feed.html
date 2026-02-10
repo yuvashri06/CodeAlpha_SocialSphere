@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ting - Home</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+      <div class="main-content">
+        <aside class="left-sidebar">
+          <nav class="vertical-nav">
+            <div class="v-item">
+              <button class="nav-btn" onclick="showSection('home')">🏠</button>
+              <span class="v-label">home page</span>
+            </div>
+            <div class="v-item">
+              <button class="nav-btn" id="messagesNavBtn" onclick="window.location.href='messages.html'">💬
+                <span id="messagesBadge" class="messages-badge" style="display:none">0</span>
+              </button>
+              <span class="v-label">chatbox</span>
+            </div>
+            <div class="v-item">
+              <button class="nav-btn" onclick="showSection('story')">📖</button>
+              <span class="v-label">story</span>
+            </div>
+            <div class="v-item">
+              <button class="nav-btn" onclick="showSection('video')">🎬</button>
+              <span class="v-label">videos</span>
+            </div>
+            <div class="v-item sidebar-divider"></div>
+            <div class="v-item">
+              <button class="nav-btn" onclick="window.location.href='settings.html'">⚙️</button>
+              <span class="v-label">settings</span>
+            </div>
+            <div class="v-item">
+              <button class="nav-btn logout-btn" onclick="logout()">🚪</button>
+              <span class="v-label">logout</span>
+            </div>
+          </nav>
+        </aside>
+        <div class="feed" id="feed-section">
+          <div id="stories"></div>
+          <div id="posts"></div>
+          <div id="videos"></div>
+        </div>
+        <div class="sidebar right-sidebar">
+          <div id="suggestions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
